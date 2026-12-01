@@ -1,15 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-    <title>Расписание</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание - PolyExpress</title>
 </head>
 <body>
+    <h2>Настройка маршрута</h2>
 
-    <h2>Расписание окончания пар</h2>
+    <div>
+        <h3>1. Выберите день и время окончания пар:</h3>
+        <div id="days-container"></div>
+    </div>
 
-    <div id="days-container"></div>
+    <div>
+        <h3>2. Выберите город:</h3>
+        <select id="city-select" onchange="updateStops()">
+            <option value="">-- Не выбрано --</option>
+            <option value="Иркутск">Иркутск</option>
+            <option value="Ангарск">Ангарск</option>
+            <option value="Шелехов">Шелехов</option>
+            <option value="Другой">Другой (ввести вручную)</option>
+        </select>
+    </div>
+
+    <div>
+        <h3>3. Выберите остановку:</h3>
+        <select id="stop-select" disabled onchange="checkReady()">
+            <option value="">Сначала выберите город</option>
+        </select>
+        <br>
+        <input type="text" id="custom-stop" placeholder="Или введите название остановки вручную" style="display: none;" oninput="checkReady()">
+    </div>
+
+    <div>
+        <h3>Итоговая информация:</h3>
+        <p><b>День:</b> <span id="info-day">-</span></p>
+        <p><b>Время:</b> <span id="info-time">-</span></p>
+        <p><b>Остановка:</b> <span id="info-stop">-</span></p>
+        <button onclick="findBusSchedule()" id="schedule-btn" disabled>Узнать, когда прибудет автобус</button>
+    </div>
 
     <script>
+        const apiKey = "b9b6c4a8-74f3-4de3-88a4-c384a38318fa";
+
         const days = [
             { id: "mon", name: "Понедельник" },
             { id: "tue", name: "Вторник" },
@@ -19,36 +53,37 @@
             { id: "sat", name: "Суббота" }
         ];
 
-        
-const apiKey = "b9b6c4a8-74f3-4de3-88a4-c384a38318fa";
+        const stopsByCity = {
+            "Иркутск": [
+                "Политехнический университет",
+                "Синтез",
+                "Улица Чехова",
+                "Центральный рынок",
+                "Ж/д вокзал",
+                "Улица Лермонтова",
+                "Карл Маркс",
+                "Площадь Восстания"
+            ],
+            "Ангарск": [
+                "Восьмой микрорайон",
+                "Девятый микрорайон",
+                "Первый микрорайон",
+                "Центральный рынок",
+                "Дворец культуры 'Современник'",
+                "Площадь Победы",
+                "Вокзал"
+            ],
+            "Шелехов": [
+                "Дворец культуры 'Металлург'",
+                "Центральный рынок",
+                "Октябрьская",
+                "Площадь Металлургов",
+                "Металлург",
+                "Школа №1"
+            ]
+        };
 
-const busLink = "https://api.rasp.yandex.net/v3.0/schedule/?apikey=" + apiKey + "&station="; 
+        let selectedDay = null;
+        let selectedTime = null;
 
-        function buildSchedule() {
-            const container = document.getElementById("days-container");
-            let htmlContent = "";
-
-            days.forEach(day => {
-                htmlContent += `
-                    <div>
-                        <b>${day.name}:</b>
-                        <input type="time" id="time-${day.id}">
-                        <button onclick="openBusLink()">Узнать когда прибудет автобус</button>
-                    </div>
-                    
-
-                `;
-            });
-
-            container.innerHTML = htmlContent;
-        }
-
-        function openBusLink() {
-            window.open(busLink, "_blank");
-        }
-
-        buildSchedule();
-    </script>
-
-</body>
-</html>
+        function build
