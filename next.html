@@ -9,8 +9,9 @@
         #search-results { border: 1px solid #ccc; max-width: 300px; margin-top: 5px; background: white; }
         .result-item { padding: 8px; cursor: pointer; border-bottom: 1px solid #eee; }
         .result-item:hover { background-color: #f0f0f0; }
-        button { padding: 10px 15px; margin-top: 15px; cursor: pointer; }
+        button { padding: 10px 15px; margin-top: 15px; cursor: pointer; margin-right: 10px; }
         button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .route-tag { display: inline-block; background: #e0e0e0; padding: 3px 8px; margin: 2px; border-radius: 3px; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -48,10 +49,11 @@
         <p>Выбрано: <b id="selected-stop">-</b></p>
     </div>
 
-    <button onclick="showSchedule()" id="schedule-btn" disabled>Узнать расписание</button>
+    <button onclick="showSchedule()" id="schedule-btn" disabled>Узнать маршруты</button>
+    <button onclick="openInYandexMaps()" id="map-btn" disabled>Посмотреть на карте</button>
 
     <div id="schedule-result" style="margin-top: 20px; padding: 15px; border: 1px solid #ccc; display: none;">
-        <h3>Расписание:</h3>
+        <h3>Маршруты на остановке:</h3>
         <div id="buses-list"></div>
     </div>
 
@@ -59,13 +61,18 @@
         const API_2GIS_KEY = "d8bd1688-38af-47d3-8248-8b23f6ce1081";
 
         let selectedStopId = null;
+        let selectedStopName = null;
+        let selectedStopCoords = null;
         let searchTimeout = null;
 
         function clearStop() {
             selectedStopId = null;
+            selectedStopName = null;
+            selectedStopCoords = null;
             document.getElementById("selected-stop").innerText = "-";
             document.getElementById("stop-search").value = "";
             document.getElementById("search-results").innerHTML = "";
+            document.getElementById("map-btn").disabled = true;
             checkReady();
         }
 
@@ -86,11 +93,10 @@
 
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(async () => {
-
                 const searchQuery = `остановка ${query}`;
                 const cityId = document.getElementById("city-select").value;
                 
-                const url = `https://catalog.api.2gis.com/3.0/items?q=${encodeURIComponent(searchQuery)}&region_id=${cityId}&fields=items.name,items.id&key=${API_2GIS_KEY}`;
+                const url = `https://catalog.api.2gis.com/3.0/items?q=${encodeURIComponent(searchQuery)}&region_id=${cityId}&fields=items.name,items.id,items.rubrics,items.point&key=${API_2GIS_KEY}`;
                 
                 try {
                     const response = await fetch(url);
@@ -98,26 +104,38 @@
                     
                     const items = data.result?.items || [];
                     
-                    if (items.length === 0) {
-                        container.innerHTML = "<div class='result-item'>Ничего не найдено</div>";
+                    const stops = items.filter(item => {
+                        const rubrics = item.rubrics || [];
+                        return rubrics.some(r => {
+                            const name = (r.name || "").toLowerCase();
+                            return name.includes("остановк") || 
+                                   name.includes("общественн") || 
+                                   name.includes("транспорт");
+                        });
+                    });
+                    
+                    if (stops.length === 0) {
+                        container.innerHTML = "<div class='result-item'>Остановок не найдено</div>";
                         return;
                     }
 
-                    items.slice(0, 5).forEach(item => {
+                    stops.slice(0, 5).forEach(item => {
                         const div = document.createElement("div");
                         div.className = "result-item";
                         div.innerText = item.name;
                         div.onclick = () => {
                             selectedStopId = item.id;
+                            selectedStopName = item.name;
+                            selectedStopCoords = item.point;
                             document.getElementById("selected-stop").innerText = item.name;
                             document.getElementById("stop-search").value = item.name;
-                            container.innerHTML = ""; 
+                            container.innerHTML = "";
+                            document.getElementById("map-btn").disabled = false;
                             checkReady();
                         };
                         container.appendChild(div);
                     });
                 } catch (e) {
-
                 }
             }, 300);
         }
@@ -133,36 +151,46 @@
             busesList.innerHTML = "Получаем данные...";
 
             try {
-
-                const url = `https://catalog.api.2gis.com/3.0/items/${selectedStopId}?fields=items.name,items.schedule,items.routes&key=${API_2GIS_KEY}`;
+                const url = `https://catalog.api.2gis.com/3.0/items/${selectedStopId}?fields=items.name,items.routes,items.schedule&key=${API_2GIS_KEY}`;
                 const response = await fetch(url);
                 const data = await response.json();
                 
                 const stopData = data.result?.items?.[0];
-                let html = `<p><b>${stopData?.name || "Остановка"}</b></p>`;
+                let html = `<p><b>${stopData?.name || selectedStopName}</b></p>`;
                 
+                // Показываем маршруты, если они есть
                 if (stopData?.routes && stopData.routes.length > 0) {
-                    html += "<ul>";
-                    stopData.routes.slice(0, 10).forEach(route => {
-                        html += `<li>Маршрут: <b>${route.name}</b></li>`;
+                    html += "<p>Через эту остановку проходят маршруты:</p><div>";
+                    stopData.routes.slice(0, 15).forEach(route => {
+                        html += `<span class="route-tag">${route.name}</span>`;
                     });
-                    html += "</ul>";
-                } 
-
-                else if (stopData?.schedule?.working_hours) {
-                     html += "<p>Остановка обслуживается в часы работы городского транспорта.</p>";
-                } 
-                else {
-                    html += "<p>Детальное поминутное расписание временно недоступно в открытом API.</p>";
+                    html += "</div>";
+                    html += "<p style='margin-top: 15px; color: #666; font-size: 14px;'>Для просмотра точного времени прибытия нажмите кнопку 'Посмотреть на карте'.</p>";
+                } else {
+                    html += "<p>Информация о маршрутах временно недоступна.</p>";
+                    html += "<p style='color: #666;'>Нажмите кнопку 'Посмотреть на карте' для просмотра в Яндекс.Картах.</p>";
                 }
                 
                 busesList.innerHTML = html;
             } catch (e) {
-                busesList.innerHTML = "<p>Не удалось загрузить расписание.</p>";
+                busesList.innerHTML = "<p>Не удалось загрузить информацию.</p>";
             }
             
-            btn.innerText = "Узнать расписание";
+            btn.innerText = "Узнать маршруты";
             btn.disabled = false;
+        }
+
+        function openInYandexMaps() {
+            if (selectedStopCoords) {
+                const lat = selectedStopCoords.lat;
+                const lon = selectedStopCoords.lon;
+                const url = `https://yandex.ru/maps/?ll=${lon}%2C${lat}&z=17&l=map&pt=${lon},${lat},pm2rdm`;
+                window.open(url, "_blank");
+            } else if (selectedStopName) {
+                const city = document.getElementById("city-select").options[document.getElementById("city-select").selectedIndex].text;
+                const url = `https://yandex.ru/maps/?text=${encodeURIComponent(selectedStopName + " " + city)}`;
+                window.open(url, "_blank");
+            }
         }
     </script>
 </body>
