@@ -16,17 +16,18 @@
     <div>
         <h3>2. Выберите город:</h3>
         <select id="city-select" onchange="changeCity()">
-            <option value="70" data-name="Иркутск">Иркутск</option>
-            <option value="102" data-name="Ангарск">Ангарск</option>
-            <option value="103" data-name="Шелехов">Шелехов</option>
+            <option value="70">Иркутск</option>
+            <option value="102">Ангарск</option>
+            <option value="103">Шелехов</option>
         </select>
     </div>
 
     <div>
         <h3>3. Найдите остановку:</h3>
-        <input type="text" id="stop-search" placeholder="Начните вводить название (напр. Политех)" oninput="searchStops()">
-        <div id="search-results"></div>
+        <input type="text" id="stop-search" placeholder="Напр. Политех, Синтез, 8 микрорайон" oninput="searchStops()" style="width: 300px;">
+        <div id="search-results" style="border: 1px solid #ccc; max-width: 300px;"></div>
         <p>Выбрано: <b><span id="selected-stop">-</span></b></p>
+        <p id="debug-info" style="color: gray; font-size: 12px;"></p>
     </div>
 
     <div>
@@ -57,7 +58,7 @@
         let selectedTime = null;
         let selectedStopId = null;
         let selectedStopName = null;
-        let currentCityId = 70; 
+        let currentCityId = 70;
         let searchTimeout = null;
 
         function buildSchedule() {
@@ -77,56 +78,55 @@
         }
 
         function changeCity() {
-            const select = document.getElementById("city-select");
-            currentCityId = select.value;
+            currentCityId = document.getElementById("city-select").value;
             document.getElementById("stop-search").value = "";
             document.getElementById("search-results").innerHTML = "";
             selectedStopId = null;
             selectedStopName = null;
             document.getElementById("selected-stop").innerText = "-";
+            document.getElementById("debug-info").innerText = "";
             checkReady();
         }
 
-        function searchStops() {
+        async function searchStops() {
             const query = document.getElementById("stop-search").value.trim();
-            if (query.length < 2) {
-                document.getElementById("search-results").innerHTML = "";
-                return;
-            }
-
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(async () => {
-                try {
-                    const url = `https://catalog.api.2gis.com/3.0/items?q=${encodeURIComponent(query)}&type=branch&fields=items.point,items.adm_div,items.name,items.schedule,items.routes&region_id=${currentCityId}&key=${API_2GIS_KEY}`;
-                    const response = await fetch(url);
-                    const data = await response.json();
-                    displayResults(data.result || []);
-                } catch (error) {
-                    console.error("Ошибка поиска:", error);
-                }
-            }, 400);
-        }
-
-        function displayResults(stops) {
+            const debugInfo = document.getElementById("debug-info");
             const container = document.getElementById("search-results");
             container.innerHTML = "";
-            
-            if (!stops.length) {
-                container.innerHTML = "<p style='color:gray;'>Ничего не найдено</p>";
-                return;
-            }
 
-            stops.slice(0, 8).forEach(stop => {
-                if (stop.schedule) { 
-                    const div = document.createElement("div");
-                    div.style.cssText = "padding: 8px; border-bottom: 1px solid #eee; cursor: pointer;";
-                    div.innerText = stop.name;
-                    div.onmouseover = () => div.style.background = "#f0f0f0";
-                    div.onmouseout = () => div.style.background = "";
-                    div.onclick = () => selectStop(stop);
-                    container.appendChild(div);
+            if (query.length < 2) return;
+
+                    const items = data.result?.items || [];
+                    debugInfo.innerText = `Найдено результатов: ${items.length}`;
+
+                    const stops = items.filter(item => {
+                        const rubrics = item.rubrics || [];
+                        return rubrics.some(r => 
+                            (r.name || "").toLowerCase().includes("остановк") ||
+                            (r.name || "").toLowerCase().includes("транспорт")
+                        );
+                    });
+
+                    if (stops.length === 0) {
+                        container.innerHTML = "<div style='padding:8px;color:gray;'>Остановок не найдено. Попробуйте другое название.</div>";
+                        return;
+                    }
+
+                    stops.slice(0, 8).forEach(stop => {
+                        const div = document.createElement("div");
+                        div.style.cssText = "padding: 8px; border-bottom: 1px solid #eee; cursor: pointer;";
+                        div.innerText = stop.name;
+                        div.onmouseover = () => div.style.background = "#f0f0f0";
+                        div.onmouseout = () => div.style.background = "";
+                        div.onclick = () => selectStop(stop);
+                        container.appendChild(div);
+                    });
+
+                } catch (error) {
+                    console.error("Ошибка:", error);
+                    debugInfo.innerText = ` Ошибка сети: ${error.message}`;
                 }
-            });
+            }, 400);
         }
 
         function selectStop(stop) {
@@ -156,26 +156,31 @@
             busesList.innerHTML = "Получаем данные...";
 
             try {
-                const url = `https://catalog.api.2gis.com/3.0/items/${selectedStopId}?fields=items.schedule,items.routes,items.name,items.schedule.working_hours&key=${API_2GIS_KEY}`;
+                const url = `https://catalog.api.2gis.com/3.0/items/${selectedStopId}?fields=items.schedule,items.routes,items.name,items.external_content&key=${API_2GIS_KEY}`;
                 const response = await fetch(url);
                 const data = await response.json();
+                console.log("Расписание:", data);
                 
-                const stopData = data.result[0];
-                let html = `<p><b>Остановка:</b> ${stopData.name}</p>`;
+                const stopData = data.result?.items?.[0];
+                let html = `<p><b>Остановка:</b> ${stopData?.name || selectedStopName}</p>`;
                 
-                if (stopData.schedule && stopData.schedule.working_hours) {
-                    html += "<h4>Проходящие маршруты:</h4><ul>";
-                    stopData.schedule.working_hours.forEach(wh => {
-                        html += `<li><b>Маршрут ${wh.schedule?.route?.name || "?"}:</b> работает с ${wh.from} до ${wh.to}</li>`;
+                if (stopData?.schedule?.groups) {
+                    html += "<h4>Ближайшие автобусы:</h4><ul>";
+                    stopData.schedule.groups.forEach(group => {
+                        const routeName = group.route?.name || "Маршрут";
+                        const time = group.time || "?";
+                        html += `<li><b>${routeName}</b> — в ${time}</li>`;
                     });
                     html += "</ul>";
+                } else if (stopData?.external_content) {
+                    html += `<p>Данные о маршрутах доступны на сайте 2ГИС.</p>`;
                 } else {
-                    html += "<p>Расписание на сегодня не доступно</p>";
+                    html += `<p>Точное расписание для этой остановки временно недоступно через API.</p>`;
                 }
                 
                 busesList.innerHTML = html;
             } catch (error) {
-                busesList.innerHTML = `<p style='color:red;'>Ошибка загрузки: ${error.message}</p>`;
+                busesList.innerHTML = `<p style='color:red;'>Ошибка: ${error.message}</p>`;
             }
             
             btn.innerText = "Узнать расписание автобусов";
