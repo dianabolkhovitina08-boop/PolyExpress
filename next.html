@@ -51,7 +51,7 @@
         <p id="stop-info"></p>
         <h3>Карта с расписанием:</h3>
         <div id="map" style="width:100%; height:400px;"></div>
-        <h3>📊 Анализ данных (Data Analysis):</h3>
+        <h3> Анализ данных (Data Analysis):</h3>
         <ul>
             <li>Всего рейсов автобусов сегодня: <b id="totalBuses">0</b></li>
             <li>Средний интервал движения: <b id="avgInterval">0</b> мин</li>
@@ -64,6 +64,7 @@
     </div>
     
     <script>
+        const RASPISANIYA_API_KEY = "b9b6c4a8-74f3-4de3-88a4-c384a38318fa";
         let selectedStopCoords = null;
         let selectedStopName = null;
         let myMap = null;
@@ -83,7 +84,9 @@
                 alert("Введите название остановки");
                 return;
             }
-
+            const query = `остановка общественного транспорта ${stopName}, ${city}`;
+            
+            ymaps.geocode(query, { results: 3 }).then(function(result) {
             ymaps.geocode(stopName + " " + city, { results: 5 }).then(function(result) {
                 if (result.geoObjects.getLength() === 0) {
                     alert("Остановка не найдена. Попробуйте другое название.");
