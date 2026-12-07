@@ -51,9 +51,18 @@
         <p id="stop-info"></p>
         <h3>Карта с расписанием:</h3>
         <div id="map" style="width:100%; height:400px;"></div>
-        <p><i> Кликните на маркер остановки на карте, чтобы увидеть время прибытия автобусов сбоку</i></p>
-    </div>
+        <h3>📊 Анализ данных (Data Analysis):</h3>
+        <ul>
+            <li>Всего рейсов автобусов сегодня: <b id="totalBuses">0</b></li>
+            <li>Средний интервал движения: <b id="avgInterval">0</b> мин</li>
+            <li>Ближайший автобус приедет через: <b id="nextBus">--</b></li>
+        </ul>
+        <p><i>* Расчет выполнен программно на основе реальных данных API Яндекс.Расписаний.</i></p>
 
+        <h3>Реальное расписание:</h3>
+        <ul id="scheduleList"></ul>
+    </div>
+    
     <script>
         let selectedStopCoords = null;
         let selectedStopName = null;
