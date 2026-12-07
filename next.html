@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>PolyExpress</title>
-    <script src="https://api-maps.yandex.ru/2.1/?apikey=	
-2d665791-2622-49fc-a512-86c1482b7cfa&lang=ru_RU"></script>
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=2d665791-2622-49fc-a512-86c1482b7cfa&lang=ru_RU"></script>
 </head>
 <body>
     <h2>Настройка маршрута</h2>
@@ -68,7 +67,6 @@
         let selectedStopCoords = null;
         let selectedStopName = null;
         let myMap = null;
-        let myPlacemark = null;
 
         function checkReady() {
             const day = document.getElementById("day-select").value;
@@ -86,27 +84,30 @@
             }
             const query = `остановка общественного транспорта ${stopName}, ${city}`;
             
-            ymaps.geocode(query, { results: 3 }).then(function(result) {
-                if (result.geoObjects.getLength() === 0) {
-                    ymaps.geocode(`${stopName}, ${city}`, { results: 3 }).then(function(res2) {
-                        if (res2.geoObjects.getLength() === 0) {
-                            alert("Остановка не найдена. Попробуйте уточнить название");
-                            return;
-                        }
-                        processStop(res2.geoObjects.get(0));
-                    });
-                    return;
-                }
-                processStop(result.geoObjects.get(0));
-            }).catch(function(err) {
-                alert("Ошибка геокодирования");
+            ymaps.ready(function() {
+                ymaps.geocode(query, { results: 3 }).then(function(result) {
+                    if (result.geoObjects.getLength() === 0) {
+                        ymaps.geocode(`${stopName}, ${city}`, { results: 3 }).then(function(res2) {
+                            if (res2.geoObjects.getLength() === 0) {
+                                alert("Остановка не найдена. Попробуйте уточнить название");
+                                return;
+                            }
+                            processStop(res2.geoObjects.get(0));
+                        });
+                        return;
+                    }
+                    processStop(result.geoObjects.get(0));
+                }).catch(function(err) {
+                    alert("Ошибка геокодирования");
+                });
             });
         }
 
         function processStop(geoObject) {
             selectedStopCoords = geoObject.geometry.getCoordinates();
-            selectedStopName = geoObject.properties.get('name').replace('Остановка общественного транспорта ', '');
-            alert(" Найдено: " + selectedStopName);
+            let name = geoObject.properties.get('name');
+            selectedStopName = name ? name.replace('Остановка общественного транспорта ', '') : document.getElementById("stop-name").value;
+            alert("Найдено: " + selectedStopName);
             checkReady();
         }
 
@@ -118,36 +119,39 @@
             if (myMap) {
                 myMap.destroy();
             }
-            myMap = new ymaps.Map("map", {
-                center: selectedStopCoords,
-                zoom: 17
+            ymaps.ready(function() {
+                myMap = new ymaps.Map("map", {
+                    center: selectedStopCoords,
+                    zoom: 17
+                });
+                myMap.geoObjects.add(new ymaps.Placemark(selectedStopCoords, {
+                    hintContent: selectedStopName,
+                    balloonContent: selectedStopName
+                }, { preset: 'islands#blueTransportIcon' }));
             });
-            myMap.geoObjects.add(new ymaps.Placemark(selectedStopCoords, {
-                hintContent: selectedStopName,
-                balloonContent: selectedStopName
-            }, { preset: 'islands#blueTransportIcon' }));
 
             const city = document.getElementById("city-select").value;
-            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&station=${city}, ост. ${selectedStopName}&type=bus&direction=all&system=rus`;
+            
+            const stationQuery = encodeURIComponent(`${city}, ост. ${selectedStopName}`);
+            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&station=${stationQuery}&type=bus&direction=all&system=rus`;
 
             try {
                 const response = await fetch(url);
                 const data = await response.json();
 
-                if (data.error || !data.schedules || data.schedules.length === 0) {
-                    document.getElementById("scheduleList").innerHTML = "<li>Реальное расписание не найдено. Проверьте точность названия остановки </li>";
+                if (data.error || (!data.segments && !data.schedules)) {
+                    document.getElementById("scheduleList").innerHTML = "<li>Реальное расписание не найдено. Проверьте точность названия остановки</li>";
                     document.getElementById("totalBuses").innerText = "0";
                     return;
                 }
-
-                analyzeRealData(data.schedules);
+                analyzeRealData(data.segments || data.schedules || []);
 
             } catch (error) {
                 console.error(error);
-                document.getElementById("scheduleList").innerHTML = "<li>Ошибка сети <li>";
+
+                document.getElementById("scheduleList").innerHTML = "<li>Ошибка сети</li>";
             }
         }
-
 
         function analyzeRealData(schedules) {
             const list = document.getElementById("scheduleList");
@@ -160,19 +164,21 @@
 
             for (let i = 0; i < schedules.length; i++) {
                 const item = schedules[i];
-                
-                if (item.departure && item.departure.date) {
-                    totalBuses++;
-                    const busDate = new Date(item.departure.date);
-                    const timeString = busDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
+                const departureString = typeof item.departure === 'string' ? item.departure : (item.departure && item.departure.date);
+                
+                if (departureString) {
+                    totalBuses++;
+                    const busDate = new Date(departureString);
+                    const timeString = busDate.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
                     const li = document.createElement("li");
                     li.innerText = `Маршрут: ${item.thread.title} (до ${item.thread.to.title}) — ${timeString}`;
                     list.appendChild(li);
 
                     if (i > 0) {
-                        const prevBusDate = new Date(schedules[i - 1].departure.date);
+                        const prevDeparture = typeof schedules[i - 1].departure === 'string' ? schedules[i - 1].departure : (schedules[i - 1].departure && schedules[i - 1].departure.date);
+                        const prevBusDate = new Date(prevDeparture);
                         const diffMinutes = Math.round((busDate - prevBusDate) / (1000 * 60));
                         if (diffMinutes > 0 && diffMinutes < 120) {
                             timeDifferences.push(diffMinutes);
