@@ -106,30 +106,24 @@
                 alert("Ошибка при поиске остановки");
             }
         }
-                processStop(result.geoObjects.get(0));
-            }).catch(function(err) {
-                console.error("Детали ошибки геокодирования:", err);
-                alert("Ошибка геокодирования: " + (err && err.message ? err.message : err));
-            });
-        }
 
         function processStop(geoObject) {
-    selectedStopCoords = geoObject.geometry.getCoordinates();
-    
-    const props = geoObject.properties;
-    let name = props.get('name') ||
-               props.get('description') ||
-               (geoObject.metaDataProperty && geoObject.metaDataProperty.name) ||
-               'Остановка';
+            selectedStopCoords = geoObject.geometry.getCoordinates();
+            
+            const props = geoObject.properties;
+            let name = props.get('name') ||
+                       props.get('description') ||
+                       (geoObject.metaDataProperty && geoObject.metaDataProperty.name) ||
+                       'Остановка';
 
-    selectedStopName = String(name)
-        .replace('Остановка общественного транспорта ', '')
-        .replace('остановка общественного транспорта ', '')
-        .trim();
+            selectedStopName = String(name)
+                .replace('Остановка общественного транспорта ', '')
+                .replace('остановка общественного транспорта ', '')
+                .trim();
 
-    alert("Найдено: " + selectedStopName);
-    checkReady();
-}
+            alert("Найдено: " + selectedStopName);
+            checkReady();
+        }
 
         async function showSchedule() {
     document.getElementById("result").style.display = "block";
