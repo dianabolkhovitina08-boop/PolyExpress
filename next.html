@@ -4,8 +4,53 @@
     <meta charset="UTF-8">
     <title>PolyExpress</title>
     <script src="https://api-maps.yandex.ru/2.1/?apikey=2d665791-2622-49fc-a512-86c1482b7cfa&lang=ru_RU"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 15px;
+            margin-right: 10px;
+            cursor: pointer;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .result-box {
+            border: 1px solid #ccc;
+            padding: 15px;
+            max-width: 600px;
+            background-color: #fff;
+        }
+        .result-box h3 {
+            margin-top: 0;
+        }
+        .hidden {
+            display: none;
+        }
+        #map {
+            width: 100%;
+            height: 400px;
+            margin-top: 15px;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 5px;
+        }
+    </style>
 </head>
 <body>
+
     <h2>Настройка маршрута</h2>
 
     <div>
@@ -43,24 +88,35 @@
     </div>
     <br>
 
-    <button onclick="showSchedule()" id="schedule-btn" disabled>Показать расписание</button>
+    <div class="controls">
+        <button onclick="loadRoutes()" id="routes-btn" disabled>Узнать маршруты</button>
+        <button onclick="showMap()" id="map-btn" disabled>Посмотреть на карте</button>
+    </div>
 
-    <div id="result" style="display:none;">
-        <h3>Остановка:</h3>
-        <p id="stop-info"></p>
-        <h3>Карта с расписанием:</h3>
-        <div id="map" style="width:100%; height:400px;"></div>
-        <h3> Анализ данных (Data Analysis):</h3>
-        <ul>
-            <li>Всего рейсов автобусов сегодня: <b id="totalBuses">0</b></li>
-            <li>Средний интервал движения: <b id="avgInterval">0</b> мин</li>
-            <li>Ближайший автобус приедет через: <b id="nextBus">--</b></li>
-            <li>Приблизительное время приезда любого автобуса после указанного времени: <b id="approxArrival">--</b></li>
-        </ul>
-        <p><i>* Расчет выполнен программно на основе реальных данных API Яндекс.Расписаний.</i></p>
+    <div id="result" class="result-box hidden">
+        <h3>Маршруты на остановке:</h3>
+        <p><b id="stop-info"></b></p>
+        
+        <div id="analysis-block" class="hidden">
+            <p id="status-text">Информация о маршрутах получена.</p>
+            
+            <h3> Анализ данных (Data Analysis):</h3>
+            <ul>
+                <li>Всего рейсов автобусов сегодня: <b id="totalBuses">0</b></li>
+                <li>Средний интервал движения: <b id="avgInterval">0</b> мин</li>
+                <li>Ближайший автобус приедет через: <b id="nextBus">--</b></li>
+                <li>Приблизительное время приезда любого автобуса после указанного времени: <b id="approxArrival">--</b></li>
+            </ul>
+            <p><i>* Расчет выполнен программно на основе реальных данных API Яндекс.Расписаний.</i></p>
 
-        <h3>Реальное расписание:</h3>
-        <ul id="scheduleList"></ul>
+            <h3>Реальное расписание:</h3>
+            <ul id="scheduleList"></ul>
+        </div>
+
+        <div id="map-container" class="hidden">
+            <h3>Карта с расписанием:</h3>
+            <div id="map"></div>
+        </div>
     </div>
     
     <script>
@@ -68,12 +124,15 @@
         let selectedStopCoords = null;
         let selectedStopName = null;
         let myMap = null;
-        let myPlacemark = null;
+        let loadedSchedules = null; 
 
         function checkReady() {
             const day = document.getElementById("day-select").value;
             const time = document.getElementById("time-select").value;
-            document.getElementById("schedule-btn").disabled = !(day && time && selectedStopCoords);
+
+            const isReady = !!(day && time && selectedStopCoords);
+            document.getElementById("routes-btn").disabled = !isReady;
+            document.getElementById("map-btn").disabled = !isReady;
         }
 
         function findStop() {
@@ -110,22 +169,18 @@
             checkReady();
         }
 
-        async function showSchedule() {
-            document.getElementById("result").style.display = "block";
-            document.getElementById("stop-info").innerText = selectedStopName;
-            document.getElementById("scheduleList").innerHTML = "<li>Загрузка реальных данных...</li>";
+        async function loadRoutes() {
+            const resultBox = document.getElementById("result");
+            const analysisBlock = document.getElementById("analysis-block");
+            const mapContainer = document.getElementById("map-container");
             
-            if (myMap) {
-                myMap.destroy();
-            }
-            myMap = new ymaps.Map("map", {
-                center: selectedStopCoords,
-                zoom: 17
-            });
-            myMap.geoObjects.add(new ymaps.Placemark(selectedStopCoords, {
-                hintContent: selectedStopName,
-                balloonContent: selectedStopName
-            }, { preset: 'islands#blueTransportIcon' }));
+            resultBox.classList.remove("hidden");
+            analysisBlock.classList.remove("hidden");
+            document.getElementById("stop-info").innerText = selectedStopName;
+            document.getElementById("status-text").innerText = "Загрузка реальных данных...";
+            document.getElementById("scheduleList").innerHTML = "";
+            
+            mapContainer.classList.add("hidden"); 
 
             const city = document.getElementById("city-select").value;
             const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&station=${city}, ост. ${selectedStopName}&type=bus&direction=all&system=rus`;
@@ -135,7 +190,7 @@
                 const data = await response.json();
 
                 if (data.error || !data.schedules || data.schedules.length === 0) {
-                    document.getElementById("scheduleList").innerHTML = "<li>Реальное расписание не найдено. Проверьте точность названия остановки </li>";
+                    document.getElementById("status-text").innerText = "Реальное расписание не найдено. Проверьте точность названия остановки.";
                     document.getElementById("totalBuses").innerText = "0";
                     document.getElementById("avgInterval").innerText = "н/д";
                     document.getElementById("nextBus").innerText = "Рейсов на сегодня больше нет";
@@ -143,15 +198,41 @@
                     return;
                 }
 
-                analyzeRealData(data.schedules);
+                loadedSchedules = data.schedules;
+                analyzeRealData(loadedSchedules);
 
             } catch (error) {
                 console.error(error);
-                document.getElementById("scheduleList").innerHTML = "<li>Ошибка сети <li>";
+                document.getElementById("status-text").innerText = "Ошибка сети при загрузке расписания.";
             }
         }
+        function showMap() {
+            if (!selectedStopCoords) return;
 
+            if (!loadedSchedules) {
+                loadRoutes();
+            }
+
+            const mapContainer = document.getElementById("map-container");
+            mapContainer.classList.remove("hidden");
+
+            if (myMap) {
+                myMap.destroy();
+            }
+            
+            myMap = new ymaps.Map("map", {
+                center: selectedStopCoords,
+                zoom: 17
+            });
+            
+            myMap.geoObjects.add(new ymaps.Placemark(selectedStopCoords, {
+                hintContent: selectedStopName,
+                balloonContent: selectedStopName
+            }, { preset: 'islands#blueTransportIcon' }));
+        }
         function analyzeRealData(schedules) {
+            document.getElementById("status-text").innerText = "Информация о маршрутах получена. Нажмите 'Посмотреть на карте' для детального расписания.";
+            
             const list = document.getElementById("scheduleList");
             list.innerHTML = "";
 
@@ -187,6 +268,7 @@
                     li.innerText = `Маршрут: ${item.thread.title} (до ${item.thread.to.title}) — ${timeString}`;
                     list.appendChild(li);
 
+
                     if (i > 0 && schedules[i - 1].departure && schedules[i - 1].departure.date) {
                         const prevBusDate = new Date(schedules[i - 1].departure.date);
                         const diffMinutes = Math.round((busDate - prevBusDate) / (1000 * 60));
@@ -195,11 +277,13 @@
                         }
                     }
 
+  
                     if (busDate > now && nextBusInfo === "Рейсов на сегодня больше нет") {
                         const diffMins = Math.round((busDate - now) / (1000 * 60));
                         nextBusInfo = `${diffMins} мин. (в ${timeString})`;
                     }
 
+    
                     if (userDateTime && busDate >= userDateTime) {
                         const diffMs = busDate - userDateTime;
                         if (diffMs < bestDiffMs) {
@@ -223,6 +307,7 @@
             }
 
             document.getElementById("nextBus").innerText = nextBusInfo;
+
 
             if (bestBusTimeStr !== null) {
                 const diffMinutes = Math.round(bestDiffMs / (1000 * 60));
