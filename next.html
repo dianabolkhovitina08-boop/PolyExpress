@@ -75,7 +75,7 @@
             document.getElementById("schedule-btn").disabled = !(day && time && selectedStopCoords);
         }
 
-        function findStop() {
+                function findStop() {
             const stopName = document.getElementById("stop-name").value.trim();
             const city = document.getElementById("city-select").value;
             
@@ -93,12 +93,16 @@
                             return;
                         }
                         processStop(res2.geoObjects.get(0));
+                    }).catch(function(err) {
+                        console.error("Ошибка во втором запросе:", err);
+                        alert("Ошибка геокодирования (второй запрос): " + err.message);
                     });
                     return;
                 }
                 processStop(result.geoObjects.get(0));
             }).catch(function(err) {
-                alert("Ошибка геокодирования");
+                console.error("Детали ошибки геокодирования:", err);
+                alert("Ошибка геокодирования: " + (err && err.message ? err.message : err));
             });
         }
 
