@@ -103,13 +103,13 @@
         }
 
         function processStop(geoObject) {
-    selectedStopCoords = geoObject.geometry.getCoordinates(); 
+    selectedStopCoords = geoObject.geometry.getCoordinates();
+    
     const props = geoObject.properties;
-    let name =
-        props.get('name') ||
-        props.get('description') ||
-        (geoObject.metaDataProperty && geoObject.metaDataProperty.name) ||
-        'Остановка';
+    let name = props.get('name') ||
+               props.get('description') ||
+               (geoObject.metaDataProperty && geoObject.metaDataProperty.name) ||
+               'Остановка';
 
     selectedStopName = String(name)
         .replace('Остановка общественного транспорта ', '')
