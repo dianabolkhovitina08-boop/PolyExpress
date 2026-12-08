@@ -55,7 +55,8 @@
             <li>Всего рейсов автобусов сегодня: <b id="totalBuses">0</b></li>
             <li>Средний интервал движения: <b id="avgInterval">0</b> мин</li>
             <li>Ближайший автобус приедет через: <b id="nextBus">--</b></li>
-            <li>Приблизительное время приезда автобуса после указанного времени: <b id="approxArrival">--</b></li>
+
+            <li>Приблизительное время приезда любого автобуса после указанного времени: <b id="approxArrival">--</b></li>
         </ul>
         <p><i>* Расчет выполнен программно на основе реальных данных API Яндекс.Расписаний.</i></p>
 
@@ -158,7 +159,6 @@
             let nextBusInfo = "Рейсов на сегодня больше нет";
             const now = new Date(); 
 
-
             const userTimeValue = document.getElementById("time-select").value;
             let userDateTime = null;
             if (userTimeValue) {
@@ -196,6 +196,7 @@
                         nextBusInfo = `${diffMins} мин. (в ${timeString})`;
                     }
 
+              
                     if (userDateTime && busDate >= userDateTime) {
                         const diffMs = busDate - userDateTime;
                         if (diffMs < bestDiffMs) {
@@ -203,6 +204,7 @@
                             bestBusTimeStr = timeString;
                         }
                     }
+   
                 }
             }
 
@@ -220,11 +222,13 @@
 
             document.getElementById("nextBus").innerText = nextBusInfo;
 
+
             if (bestBusTimeStr !== null) {
                 const diffMinutes = Math.round(bestDiffMs / (1000 * 60));
-                approxArrivalInfo = `в ${bestBusTimeStr} (через ${diffMinutes} мин. после указанного времени)`;
+                approxArrivalInfo = `в ${bestBusTimeStr} (через ${diffMinutes} мин.)`;
             }
             document.getElementById("approxArrival").innerText = approxArrivalInfo;
+
         }
     </script>
     </body>
