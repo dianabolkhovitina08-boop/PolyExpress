@@ -75,7 +75,7 @@
             document.getElementById("schedule-btn").disabled = !(day && time && selectedStopCoords);
         }
 
-        async function findStop() {
+                async function findStop() {
             const stopName = document.getElementById("stop-name").value.trim();
             const city = document.getElementById("city-select").value;
             
@@ -84,8 +84,12 @@
                 return;
             }
             
+            const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev/"; 
+
             const query = encodeURIComponent(`${city}, ${stopName}`);
-            const url = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
+            const targetUrl = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
+            
+            const url = `${PROXY_URL}?target=${encodeURIComponent(targetUrl)}`;
 
             try {
                 const response = await fetch(url);
@@ -102,8 +106,8 @@
                     alert("Остановка не найдена. Попробуйте уточнить название или город.");
                 }
             } catch (error) {
-                console.error("Ошибка при поиске остановки:", error);
-                alert("Ошибка при поиске остановки");
+                console.error("Детали ошибки:", error);
+                alert("Ошибка при поиске: " + error.message);
             }
         }
 
@@ -142,9 +146,14 @@
         balloonContent: selectedStopName
     }, { preset: 'islands#blueTransportIcon' }));
             
-    const city = document.getElementById("city-select").value;
-    const fromQuery = encodeURIComponent(`${city}, ост. ${selectedStopName}`);
-    const url = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${fromQuery}&type=bus&system=rus&limit=50`;
+        const city = document.getElementById("city-select").value;
+    
+    const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev/"; 
+
+    const fromQuery = encodeURIComponent(`${city}, ${selectedStopName}`);
+    const targetUrl = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${fromQuery}&type=bus&system=rus&limit=50`;
+    
+    const url = `${PROXY_URL}?target=${encodeURIComponent(targetUrl)}`;
 
     try {
         const response = await fetch(url);
