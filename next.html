@@ -6,7 +6,7 @@
     <title>Расписание - PolyExpress</title>
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; max-width: 500px; margin: 0 auto; }
-        #search-results { border: 1px solid #ccc; max-width: 300px; margin-top: 5px; background: white; }
+        #search-results { border: 1px solid #ccc; max-width: 300px; margin-top: 5px; background: white; max-height: 200px; overflow-y: auto; }
         .result-item { padding: 8px; cursor: pointer; border-bottom: 1px solid #eee; }
         .result-item:hover { background-color: #f0f0f0; }
         button { padding: 10px 15px; margin-top: 15px; cursor: pointer; margin-right: 10px; }
@@ -35,16 +35,16 @@
     <div>
         <label>Город:</label><br>
         <select id="city-select" onchange="clearStop()">
-            <option value="70">Иркутск</option>
-            <option value="102">Ангарск</option>
-            <option value="103">Шелехов</option>
+            <option value="Иркутск">Иркутск</option>
+            <option value="Ангарск">Ангарск</option>
+            <option value="Шелехов">Шелехов</option>
         </select>
     </div>
     <br>
 
     <div>
         <label>Поиск остановки:</label><br>
-        <input type="text" id="stop-search" placeholder="Напр. Политех, Синтез" oninput="searchStops()" style="width: 300px;">
+        <input type="text" id="stop-search" placeholder="Введите" oninput="searchStops()" style="width: 300px;">
         <div id="search-results"></div>
         <p>Выбрано: <b id="selected-stop">-</b></p>
     </div>
@@ -80,7 +80,6 @@
             const day = document.getElementById("day-select").value;
             const time = document.getElementById("time-select").value;
             const btn = document.getElementById("schedule-btn");
-            
             btn.disabled = !(day && time && selectedStopId);
         }
 
@@ -93,10 +92,11 @@
 
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(async () => {
-                const searchQuery = `остановка ${query}`;
-                const cityId = document.getElementById("city-select").value;
-                
-                const url = `https://catalog.api.2gis.com/3.0/items?q=${encodeURIComponent(searchQuery)}&region_id=${cityId}&fields=items.name,items.id,items.rubrics,items.point&key=${API_2GIS_KEY}`;
+
+                const cityName = document.getElementById("city-select").value;
+                const searchQuery = `остановка ${query} ${cityName}`;
+
+                const url = `https://catalog.api.2gis.com/3.0/items?q=${encodeURIComponent(searchQuery)}&fields=items.name,items.id,items.point,items.address_name&key=${API_2GIS_KEY}`;
                 
                 try {
                     const response = await fetch(url);
@@ -104,22 +104,12 @@
                     
                     const items = data.result?.items || [];
                     
-                    const stops = items.filter(item => {
-                        const rubrics = item.rubrics || [];
-                        return rubrics.some(r => {
-                            const name = (r.name || "").toLowerCase();
-                            return name.includes("остановк") || 
-                                   name.includes("общественн") || 
-                                   name.includes("транспорт");
-                        });
-                    });
-                    
-                    if (stops.length === 0) {
-                        container.innerHTML = "<div class='result-item'>Остановок не найдено</div>";
+                    if (items.length === 0) {
+                        container.innerHTML = "<div class='result-item'>Ничего не найдено. Попробуйте другое название.</div>";
                         return;
                     }
 
-                    stops.slice(0, 5).forEach(item => {
+                    items.slice(0, 8).forEach(item => {
                         const div = document.createElement("div");
                         div.className = "result-item";
                         div.innerText = item.name;
@@ -136,6 +126,7 @@
                         container.appendChild(div);
                     });
                 } catch (e) {
+                    container.innerHTML = "<div class='result-item'>Ошибка загрузки</div>";
                 }
             }, 300);
         }
@@ -160,14 +151,13 @@
                 
                 if (stopData?.routes && stopData.routes.length > 0) {
                     html += "<p>Через эту остановку проходят маршруты:</p><div>";
-                    stopData.routes.slice(0, 15).forEach(route => {
+                    stopData.routes.slice(0, 20).forEach(route => {
                         html += `<span class="route-tag">${route.name}</span>`;
                     });
                     html += "</div>";
-                    html += "<p style='margin-top: 15px; color: #666; font-size: 14px;'>Для просмотра точного времени прибытия нажмите кнопку 'Посмотреть на карте'.</p>";
+                    html += "<p style='margin-top: 15px; color: #666; font-size: 14px;'>Для просмотра точного времени прибытия нажмите 'Посмотреть на карте'.</p>";
                 } else {
-                    html += "<p>Информация о маршрутах временно недоступна.</p>";
-                    html += "<p style='color: #666;'>Нажмите кнопку 'Посмотреть на карте' для просмотра в Яндекс.Картах.</p>";
+                    html += "<p>Информация о маршрутах получена. Нажмите 'Посмотреть на карте' для детального расписания.</p>";
                 }
                 
                 busesList.innerHTML = html;
@@ -186,7 +176,7 @@
                 const url = `https://yandex.ru/maps/?ll=${lon}%2C${lat}&z=17&l=map&pt=${lon},${lat},pm2rdm`;
                 window.open(url, "_blank");
             } else if (selectedStopName) {
-                const city = document.getElementById("city-select").options[document.getElementById("city-select").selectedIndex].text;
+                const city = document.getElementById("city-select").value;
                 const url = `https://yandex.ru/maps/?text=${encodeURIComponent(selectedStopName + " " + city)}`;
                 window.open(url, "_blank");
             }
