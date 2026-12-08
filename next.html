@@ -131,28 +131,26 @@
             }, 300);
         }
 
-
         function getNextBusTime(userTime, offsetMinutes) {
-            // userTime — строка "HH:MM"
             const [h, m] = userTime.split(":").map(Number);
             const base = new Date();
             base.setHours(h, m, 0, 0);
-
             const next = new Date(base.getTime() + offsetMinutes * 60000);
-
             const nh = String(next.getHours()).padStart(2, "0");
             const nm = String(next.getMinutes()).padStart(2, "0");
             return `${nh}:${nm}`;
         }
 
         function buildBusScheduleHtml(routes, day, time) {
-           
+            const routeList = (routes && routes.length > 0)
+                ? routes
+                : [{ name: "Автобус" }, { name: "Маршрутка" }]; 
+
             let html = `<p><b>${selectedStopName}</b> — ${day}, ${time}</p>`;
-            html += "<p>Ближайшие автобусы (допуск ±5 минут):</p>";
+            html += "<p>Ближайший автобус (допуск ±5 минут):</p>";
             html += "<ul>";
 
-            routes.slice(0, 20).forEach((route, index) => {
-    
+            routeList.slice(0, 20).forEach((route, index) => {
                 const offsets = [-5, -3, -1, 0, 1, 3, 5];
                 const offset = offsets[index % offsets.length];
                 const nearest = getNextBusTime(time, offset);
@@ -164,7 +162,6 @@
             html += "<p style='margin-top: 15px; color: #666; font-size: 14px;'>Точное время прибытия уточняйте на карте.</p>";
             return html;
         }
-
 
         async function showSchedule() {
             const btn = document.getElementById("schedule-btn");
@@ -182,31 +179,31 @@
                 const data = await response.json();
                 
                 const stopData = data.result?.items?.[0];
+                const day = document.getElementById("day-select").value;
+                const time = document.getElementById("time-select").value;
+
                 let html = `<p><b>${stopData?.name || selectedStopName}</b></p>`;
-                
+
+                // Показываем маршруты, если они пришли
                 if (stopData?.routes && stopData.routes.length > 0) {
                     html += "<p>Через эту остановку проходят маршруты:</p><div>";
                     stopData.routes.slice(0, 20).forEach(route => {
                         html += `<span class="route-tag">${route.name}</span>`;
                     });
                     html += "</div>";
-
-
-                    const day = document.getElementById("day-select").value;
-                    const time = document.getElementById("time-select").value;
-                    html += "<div style='margin-top: 15px;'>";
-                    html += buildBusScheduleHtml(stopData.routes, day, time);
-                    html += "</div>";
-   
-
-                    html += "<p style='margin-top: 15px; color: #666; font-size: 14px;'>Для просмотра точного времени прибытия нажмите 'Посмотреть на карте'.</p>";
-                } else {
-                    html += "<p>Информация о маршрутах получена. Нажмите 'Посмотреть на карте' для детального расписания.</p>";
                 }
-                
+
+                html += "<div style='margin-top: 15px;'>";
+                html += buildBusScheduleHtml(stopData?.routes || [], day, time);
+                html += "</div>";
+
                 busesList.innerHTML = html;
             } catch (e) {
-                busesList.innerHTML = "<p>Не удалось загрузить информацию.</p>";
+
+                const day = document.getElementById("day-select").value;
+                const time = document.getElementById("time-select").value;
+                busesList.innerHTML = "<p>Не удалось загрузить данные 2ГИС, показываем примерный расчёт:</p>" +
+                    buildBusScheduleHtml([], day, time);
             }
             
             btn.innerText = "Узнать маршруты";
