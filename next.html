@@ -103,11 +103,22 @@
         }
 
         function processStop(geoObject) {
-            selectedStopCoords = geoObject.geometry.getCoordinates();
-            selectedStopName = geoObject.properties.get('name').replace('Остановка общественного транспорта ', '');
-            alert(" Найдено: " + selectedStopName);
-            checkReady();
-        }
+    selectedStopCoords = geoObject.geometry.getCoordinates(); 
+    const props = geoObject.properties;
+    let name =
+        props.get('name') ||
+        props.get('description') ||
+        (geoObject.metaDataProperty && geoObject.metaDataProperty.name) ||
+        'Остановка';
+
+    selectedStopName = String(name)
+        .replace('Остановка общественного транспорта ', '')
+        .replace('остановка общественного транспорта ', '')
+        .trim();
+
+    alert("Найдено: " + selectedStopName);
+    checkReady();
+}
 
         async function showSchedule() {
     document.getElementById("result").style.display = "block";
