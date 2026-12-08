@@ -85,7 +85,7 @@
             }
             
             const query = encodeURIComponent(`${city}, ${stopName}`);
-            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&from=${query}&type=bus&system=rus&limit=1`;
+            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
 
             try {
                 const response = await fetch(url);
