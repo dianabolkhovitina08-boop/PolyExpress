@@ -84,6 +84,7 @@
     
     <script>
         const RASPISANIYA_API_KEY = "b9b6c4a8-74f3-4de3-88a4-c384a38318fa";
+        
 
         let routePoints = {
             from: { coords: null, name: null },
@@ -120,6 +121,7 @@
                 statusSpan.className = "stop-status error";
                 return;
             }
+            
 
             routePoints[type].coords = null;
             routePoints[type].name = null;
@@ -175,6 +177,7 @@
             document.getElementById("stop-info-from").innerText = fromName;
             document.getElementById("stop-info-to").innerText = toName;
             document.getElementById("scheduleList").innerHTML = "<li>Загрузка данных...</li>";
+            
 
             document.getElementById("totalBuses").innerText = "0";
             document.getElementById("avgInterval").innerText = "--";
@@ -196,6 +199,7 @@
                 balloonContent: "Откуда: " + fromName
             }, { preset: 'islands#blueTransportIcon' });
 
+
             const placemarkTo = new ymaps.Placemark(toCoords, {
                 hintContent: "Куда: " + toName,
                 balloonContent: "Куда: " + toName
@@ -204,7 +208,9 @@
             myMap.geoObjects.add(placemarkFrom);
             myMap.geoObjects.add(placemarkTo);
 
+
             myMap.setBounds(myMap.geoObjects.getBounds(), { checkZoomRange: true, zoomMargin: 50 });
+
 
             const city = document.getElementById("city-select").value;
             const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&station=${city}, ост. ${fromName}&type=bus&direction=all&system=rus`;
@@ -294,4 +300,3 @@
     </script>
 </body>
 </html>
-
