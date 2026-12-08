@@ -85,7 +85,7 @@
             }
             
             const query = encodeURIComponent(`${city}, ${stopName}`);
-            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
+            const url = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
 
             try {
                 const response = await fetch(url);
@@ -144,7 +144,7 @@
             
     const city = document.getElementById("city-select").value;
     const fromQuery = encodeURIComponent(`${city}, ост. ${selectedStopName}`);
-    const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${fromQuery}&type=bus&system=rus&limit=50`;
+    const url = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${fromQuery}&type=bus&system=rus&limit=50`;
 
     try {
         const response = await fetch(url);
