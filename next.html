@@ -75,7 +75,7 @@
             document.getElementById("schedule-btn").disabled = !(day && time && selectedStopCoords);
         }
 
-                function findStop() {
+                       async function findStop() {
             const stopName = document.getElementById("stop-name").value.trim();
             const city = document.getElementById("city-select").value;
             
@@ -83,22 +83,29 @@
                 alert("Введите название остановки");
                 return;
             }
-            const query = `остановка общественного транспорта ${stopName}, ${city}`;
             
-            ymaps.geocode(query, { results: 3 }).then(function(result) {
-                if (result.geoObjects.getLength() === 0) {
-                    ymaps.geocode(`${stopName}, ${city}`, { results: 3 }).then(function(res2) {
-                        if (res2.geoObjects.getLength() === 0) {
-                            alert("Остановка не найдена. Попробуйте уточнить название");
-                            return;
-                        }
-                        processStop(res2.geoObjects.get(0));
-                    }).catch(function(err) {
-                        console.error("Ошибка во втором запросе:", err);
-                        alert("Ошибка геокодирования (второй запрос): " + err.message);
-                    });
-                    return;
+            const query = encodeURIComponent(`${city}, ${stopName}`);
+            const url = `https://api.rasp.yandex.net/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru&from=${query}&type=bus&system=rus&limit=1`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.segments && data.segments.length > 0) {
+                    const segment = data.segments[0];
+                    selectedStopCoords = [segment.from.station.lng, segment.from.station.lat];
+                    selectedStopName = segment.from.station.title;
+                    
+                    alert("Найдено: " + selectedStopName);
+                    checkReady();
+                } else {
+                    alert("Остановка не найдена. Попробуйте уточнить название или город.");
                 }
+            } catch (error) {
+                console.error("Ошибка при поиске остановки:", error);
+                alert("Ошибка при поиске остановки");
+            }
+        }
                 processStop(result.geoObjects.get(0));
             }).catch(function(err) {
                 console.error("Детали ошибки геокодирования:", err);
