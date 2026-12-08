@@ -84,7 +84,7 @@
                 return;
             }
             
-            const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev/"; 
+            const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev"; 
 
             const query = encodeURIComponent(`${city}, ${stopName}`);
             const targetUrl = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${query}&type=bus&system=rus&limit=1`;
@@ -148,7 +148,7 @@
             
         const city = document.getElementById("city-select").value;
     
-    const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev/"; 
+    const PROXY_URL = "https://throbbing-wildflower-fff5.diana-bolkhovitina08.workers.dev"; 
 
     const fromQuery = encodeURIComponent(`${city}, ${selectedStopName}`);
     const targetUrl = `https://api.rasp.yandex-net.ru/v3.0/search/?apikey=${RASPISANIYA_API_KEY}&format=json&lang=ru_RU&from=${fromQuery}&type=bus&system=rus&limit=50`;
