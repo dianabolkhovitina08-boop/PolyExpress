@@ -191,6 +191,7 @@
 
                 const busDate = new Date(item.departure.date);
 
+
                 const busDayName = busDate.toLocaleDateString('ru-RU', { weekday: 'long' });
                 const normalizedBusDay = busDayName.charAt(0).toUpperCase() + busDayName.slice(1);
                 if (normalizedBusDay !== day) continue;
@@ -209,7 +210,7 @@
 
 
                 const li = document.createElement("li");
-                li.innerText = `Маршрут: ${item.thread.title} (до ${item.thread.to.title}) — ${timeString}`;
+                li.innerText = `Маршрут: ${item.thread.title} — ${timeString}`;
                 list.appendChild(li);
 
 
@@ -218,6 +219,7 @@
                     const diff = Math.round((busDate - prevDate) / 60000);
                     if (diff > 0 && diff < 120) timeDifferences.push(diff);
                 }
+
 
                 if (busMinutes >= windowStart && busMinutes <= windowEnd) {
                     const wait = busMinutes - windowStart; 
